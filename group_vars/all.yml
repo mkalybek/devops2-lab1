@@ -1,0 +1,20 @@
+---
+# Container Engine Configuration
+container_engine: docker
+
+# PostgreSQL Configuration
+postgres_version: "15"
+postgres_port: 5432
+postgres_user: postgres
+postgres_password: postgres
+postgres_db: keycloak
+
+# Keycloak Configuration
+keycloak_version: "23.0"
+keycloak_port: 8080
+keycloak_admin_user: admin
+keycloak_admin_password: admin
+
+# Docker Network
+docker_network_name: app_network
+docker_network_subnet: "172.20.0.0/16"

@@ -1,0 +1,89 @@
+---
+- name: Create Docker network
+  docker_network:
+    name: "{{ docker_network_name }}"
+    driver: bridge
+    ipam_config:
+      - subnet: "{{ docker_network_subnet }}"
+    state: present
+
+- name: Create directory for PostgreSQL data
+  file:
+    path: /opt/postgres_data
+    state: directory
+    mode: '0755'
+
+- name: Deploy PostgreSQL container
+  docker_container:
+    name: "{{ postgres_container_name }}"
+    image: "postgres:{{ postgres_version }}"
+    state: started
+    restart_policy: "{{ container_restart_policy }}"
+    networks:
+      - name: "{{ docker_network_name }}"
+    ports:
+      - "{{ postgres_port }}:5432"
+    env:
+      POSTGRES_USER: "{{ postgres_user }}"
+      POSTGRES_PASSWORD: "{{ postgres_password }}"
+      POSTGRES_DB: "{{ postgres_db }}"
+    volumes:
+      - /opt/postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U {{ postgres_user }}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+- name: Wait for PostgreSQL to be ready
+  wait_for:
+    host: localhost
+    port: "{{ postgres_port }}"
+    delay: 5
+    timeout: 60
+    state: started
+
+- name: Deploy Keycloak container
+  docker_container:
+    name: "{{ keycloak_container_name }}"
+    image: "quay.io/keycloak/keycloak:{{ keycloak_version }}"
+    state: started
+    restart_policy: "{{ container_restart_policy }}"
+    networks:
+      - name: "{{ docker_network_name }}"
+    ports:
+      - "{{ keycloak_port }}:8080"
+    env:
+      KEYCLOAK_ADMIN: "{{ keycloak_admin_user }}"
+      KEYCLOAK_ADMIN_PASSWORD: "{{ keycloak_admin_password }}"
+      KC_DB: postgres
+      KC_DB_URL: "jdbc:postgresql://{{ postgres_container_name }}:5432/{{ postgres_db }}"
+      KC_DB_USERNAME: "{{ postgres_user }}"
+      KC_DB_PASSWORD: "{{ postgres_password }}"
+      KC_HOSTNAME_STRICT: "false"
+      KC_HTTP_ENABLED: "true"
+      KC_HEALTH_ENABLED: "true"
+    command: start-dev
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8080/health/ready || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+- name: Wait for Keycloak to be ready
+  wait_for:
+    host: localhost
+    port: "{{ keycloak_port }}"
+    delay: 10
+    timeout: 120
+    state: started
+
+- name: List running containers
+  command: docker ps
+  register: running_containers
+  changed_when: false
+
+- name: Display running containers
+  debug:
+    msg: "{{ running_containers.stdout_lines }}"

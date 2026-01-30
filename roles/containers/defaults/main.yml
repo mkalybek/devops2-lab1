@@ -1,0 +1,7 @@
+---
+# Default container configurations
+postgres_container_name: postgres
+keycloak_container_name: keycloak
+
+# Container restart policies
+container_restart_policy: unless-stopped

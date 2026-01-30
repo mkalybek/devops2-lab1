@@ -1,0 +1,9 @@
+*.retry
+.vagrant/
+*.log
+.DS_Store
+*.swp
+*.swo
+*~
+.vscode/
+.idea/

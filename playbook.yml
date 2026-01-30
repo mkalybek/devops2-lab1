@@ -1,0 +1,19 @@
+---
+- name: Setup Container Engine and Deploy Applications
+  hosts: container_hosts
+  become: yes
+  
+  roles:
+    - docker
+    - containers
+  
+  post_tasks:
+    - name: Display deployment information
+      debug:
+        msg:
+          - "Deployment completed successfully!"
+          - "PostgreSQL is running on port {{ postgres_port }}"
+          - "Keycloak is running on port {{ keycloak_port }}"
+          - "Keycloak Admin Console: http://{{ ansible_host }}:{{ keycloak_port }}"
+          - "Keycloak Admin User: {{ keycloak_admin_user }}"
+          - "Note: Please change default passwords for production use"
